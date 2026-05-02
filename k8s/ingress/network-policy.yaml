@@ -1,0 +1,100 @@
+# ============================================================
+# NETWORK POLICIES - Enforce 3-Tier Isolation
+# Frontend can talk to Backend
+# Backend can talk to Database
+# Frontend CANNOT talk directly to Database
+# ============================================================
+
+# Database policy: only backend can connect
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-network-policy
+  namespace: hospital-system
+spec:
+  podSelector:
+    matchLabels:
+      tier: database
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              tier: application    # Only backend pods
+      ports:
+        - protocol: TCP
+          port: 5432
+  egress: []   # No outbound from DB
+
+---
+# Backend policy: only frontend can call API
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-network-policy
+  namespace: hospital-system
+spec:
+  podSelector:
+    matchLabels:
+      tier: application
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              tier: presentation    # frontend
+      ports:
+        - protocol: TCP
+          port: 5000
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx  # nginx ingress
+      ports:
+        - protocol: TCP
+          port: 5000
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              tier: database        # Only to postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    - ports:                        # DNS resolution
+        - protocol: UDP
+          port: 53
+
+---
+# Frontend policy: allow external ingress
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-network-policy
+  namespace: hospital-system
+spec:
+  podSelector:
+    matchLabels:
+      tier: presentation
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 80
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              tier: application
+      ports:
+        - protocol: TCP
+          port: 5000
+    - ports:
+        - protocol: UDP
+          port: 53

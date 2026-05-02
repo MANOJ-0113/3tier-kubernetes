@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediCore HMS – Hospital Management System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --primary: #0a4d68;
+      --primary-light: #088395;
+      --accent: #05bfdb;
+      --accent2: #00ffca;
+      --bg: #f0f4f8;
+      --surface: #ffffff;
+      --surface2: #e8f0f5;
+      --text: #0d1b2a;
+      --text-muted: #5a7a8a;
+      --danger: #e63946;
+      --success: #2dc653;
+      --warning: #f4a261;
+      --border: #c8dce6;
+      --shadow: 0 4px 24px rgba(10,77,104,0.10);
+      --radius: 14px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed; left: 0; top: 0; width: 240px; height: 100vh;
+      background: linear-gradient(180deg, var(--primary) 0%, #072d45 100%);
+      display: flex; flex-direction: column; z-index: 100;
+      box-shadow: 4px 0 20px rgba(0,0,0,0.15);
+    }
+    .logo { padding: 28px 24px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .logo-icon { font-size: 28px; }
+    .logo-text { color: white; font-family: 'DM Serif Display', serif; font-size: 20px; margin-top: 6px; }
+    .logo-sub { color: var(--accent); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+    .nav { flex: 1; padding: 16px 12px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+      border-radius: 10px; cursor: pointer; color: rgba(255,255,255,0.65);
+      font-size: 14px; font-weight: 500; margin-bottom: 4px;
+      transition: all 0.2s; border: 1px solid transparent;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: white; }
+    .nav-item.active { background: rgba(5,191,219,0.18); color: var(--accent); border-color: rgba(5,191,219,0.3); }
+    .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+    .nav-footer { padding: 16px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .version-tag { color: rgba(255,255,255,0.3); font-size: 11px; text-align: center; }
+
+    /* Main */
+    .main { margin-left: 240px; min-height: 100vh; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 16px 32px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50; box-shadow: var(--shadow);
+    }
+    .page-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--primary); }
+    .topbar-right { display: flex; align-items: center; gap: 16px; }
+    .badge {
+      background: var(--accent); color: var(--primary); font-size: 11px;
+      font-weight: 600; padding: 4px 10px; border-radius: 20px;
+    }
+    .avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary-light), var(--accent));
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: 600; font-size: 15px; cursor: pointer;
+    }
+
+    /* Content */
+    .content { padding: 28px 32px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Stats Grid */
+    .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 20px; margin-bottom: 28px; }
+    .stat-card {
+      background: var(--surface); border-radius: var(--radius); padding: 22px 24px;
+      box-shadow: var(--shadow); border: 1px solid var(--border);
+      display: flex; align-items: flex-start; gap: 16px; transition: transform 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); }
+    .stat-icon {
+      width: 50px; height: 50px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
+    }
+    .stat-icon.blue { background: rgba(10,77,104,0.10); }
+    .stat-icon.teal { background: rgba(5,191,219,0.12); }
+    .stat-icon.green { background: rgba(45,198,83,0.12); }
+    .stat-icon.orange { background: rgba(244,162,97,0.12); }
+    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; }
+    .stat-value { font-size: 32px; font-weight: 600; color: var(--primary); line-height: 1.2; margin: 4px 0; }
+    .stat-sub { font-size: 12px; color: var(--success); }
+
+    /* Panels */
+    .panel {
+      background: var(--surface); border-radius: var(--radius); padding: 24px;
+      box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .panel-title { font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--primary); }
+
+    /* Buttons */
+    .btn {
+      padding: 9px 18px; border-radius: 8px; font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-light); transform: translateY(-1px); }
+    .btn-accent { background: var(--accent); color: var(--primary); font-weight: 600; }
+    .btn-accent:hover { background: var(--accent2); }
+    .btn-danger { background: var(--danger); color: white; font-size: 12px; padding: 6px 12px; }
+    .btn-danger:hover { background: #c1121f; }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead th {
+      background: var(--surface2); color: var(--text-muted); font-weight: 600;
+      font-size: 11px; letter-spacing: 0.8px; text-transform: uppercase;
+      padding: 12px 16px; text-align: left; border-bottom: 2px solid var(--border);
+    }
+    tbody td { padding: 14px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:hover { background: var(--surface2); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* Status badges */
+    .status {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    }
+    .status::before { content: '●'; font-size: 8px; }
+    .status-available { background: rgba(45,198,83,0.12); color: var(--success); }
+    .status-busy { background: rgba(230,57,70,0.10); color: var(--danger); }
+    .status-scheduled { background: rgba(5,191,219,0.12); color: var(--primary-light); }
+    .status-completed { background: rgba(45,198,83,0.12); color: var(--success); }
+    .status-cancelled { background: rgba(230,57,70,0.10); color: var(--danger); }
+
+    /* Blood group badge */
+    .blood-badge {
+      background: rgba(230,57,70,0.1); color: var(--danger);
+      padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 700;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: none; align-items: center; justify-content: center; z-index: 1000;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: 18px; padding: 32px;
+      width: 520px; max-width: 95vw; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      animation: modalIn 0.25s ease;
+    }
+    @keyframes modalIn { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-title { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--primary); margin-bottom: 20px; }
+
+    /* Form */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 8px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text);
+      background: var(--bg); transition: border 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none; border-color: var(--accent);
+    }
+    .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    .btn-cancel { background: var(--surface2); color: var(--text-muted); }
+    .btn-cancel:hover { background: var(--border); }
+
+    /* Dept cards */
+    .dept-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; }
+    .dept-card {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      border-radius: var(--radius); padding: 22px; color: white; position: relative; overflow: hidden;
+    }
+    .dept-card::after {
+      content: ''; position: absolute; right: -20px; top: -20px;
+      width: 90px; height: 90px; background: rgba(255,255,255,0.06); border-radius: 50%;
+    }
+    .dept-name { font-family: 'DM Serif Display', serif; font-size: 17px; margin-bottom: 4px; }
+    .dept-head { font-size: 12px; color: rgba(255,255,255,0.7); margin-bottom: 14px; }
+    .dept-bar-bg { background: rgba(255,255,255,0.2); border-radius: 4px; height: 6px; margin-bottom: 6px; }
+    .dept-bar { background: var(--accent2); height: 6px; border-radius: 4px; transition: width 0.8s ease; }
+    .dept-stats { display: flex; justify-content: space-between; font-size: 12px; color: rgba(255,255,255,0.75); }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 28px; right: 28px; background: var(--primary);
+      color: white; padding: 14px 20px; border-radius: 10px; font-size: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2); z-index: 9999;
+      transform: translateY(80px); opacity: 0; transition: all 0.3s;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-left: 4px solid var(--success); }
+    .toast.error { border-left: 4px solid var(--danger); }
+
+    /* API status */
+    .api-status {
+      display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted);
+    }
+    .api-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite; }
+    .api-dot.error { background: var(--danger); animation: none; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .empty-state { text-align: center; padding: 48px; color: var(--text-muted); }
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .search-bar {
+      padding: 9px 16px; border: 1.5px solid var(--border); border-radius: 8px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; width: 240px; background: var(--bg);
+    }
+    .search-bar:focus { outline: none; border-color: var(--accent); }
+
+    @media (max-width: 1100px) {
+      .stats-grid { grid-template-columns: repeat(2,1fr); }
+      .dept-grid { grid-template-columns: repeat(2,1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🏥</div>
+    <div class="logo-text">MediCore</div>
+    <div class="logo-sub">HMS v1.0</div>
+  </div>
+  <div class="nav">
+    <div class="nav-item active" onclick="navigate('dashboard')">
+      <span class="nav-icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="navigate('patients')">
+      <span class="nav-icon">🧑‍⚕️</span> Patients
+    </div>
+    <div class="nav-item" onclick="navigate('doctors')">
+      <span class="nav-icon">👨‍⚕️</span> Doctors
+    </div>
+    <div class="nav-item" onclick="navigate('appointments')">
+      <span class="nav-icon">📅</span> Appointments
+    </div>
+    <div class="nav-item" onclick="navigate('departments')">
+      <span class="nav-icon">🏨</span> Departments
+    </div>
+  </div>
+  <div class="nav-footer">
+    <div class="version-tag">Kubernetes Deployed • 3-Tier Architecture</div>
+  </div>
+</nav>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Dashboard</div>
+    <div class="topbar-right">
+      <div class="api-status">
+        <div class="api-dot" id="apiDot"></div>
+        <span id="apiStatusText">Connecting...</span>
+      </div>
+      <div class="badge">Kubernetes</div>
+      <div class="avatar">AD</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+          <div class="stat-icon blue">🧑‍⚕️</div>
+          <div><div class="stat-label">Total Patients</div><div class="stat-value" id="stat-patients">–</div><div class="stat-sub">↑ Active records</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon teal">👨‍⚕️</div>
+          <div><div class="stat-label">Total Doctors</div><div class="stat-value" id="stat-doctors">–</div><div class="stat-sub">↑ On staff</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">📅</div>
+          <div><div class="stat-label">Scheduled</div><div class="stat-value" id="stat-appts">–</div><div class="stat-sub">↑ This week</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange">🏨</div>
+          <div><div class="stat-label">Departments</div><div class="stat-value" id="stat-depts">–</div><div class="stat-sub">↑ All active</div></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Recent Patients</div>
+          </div>
+          <div id="recentPatients"><div class="empty-state"><div class="empty-icon">⏳</div>Loading...</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Today's Appointments</div>
+          </div>
+          <div id="recentAppointments"><div class="empty-state"><div class="empty-icon">⏳</div>Loading...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PATIENTS -->
+    <div class="page" id="page-patients">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Patient Registry</div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <input class="search-bar" id="patientSearch" type="text" placeholder="🔍 Search patients..." oninput="filterTable('patientsTable','patientSearch')"/>
+            <button class="btn btn-primary" onclick="openModal('patientModal')">＋ Add Patient</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="patientsTable">
+            <thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Gender</th><th>Phone</th><th>Blood Group</th><th>Actions</th></tr></thead>
+            <tbody id="patientsTbody"><tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⏳</div>Loading...</div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOCTORS -->
+    <div class="page" id="page-doctors">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Medical Staff</div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <input class="search-bar" id="doctorSearch" type="text" placeholder="🔍 Search doctors..." oninput="filterTable('doctorsTable','doctorSearch')"/>
+            <button class="btn btn-primary" onclick="openModal('doctorModal')">＋ Add Doctor</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="doctorsTable">
+            <thead><tr><th>ID</th><th>Name</th><th>Specialization</th><th>Phone</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="doctorsTbody"><tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⏳</div>Loading...</div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- APPOINTMENTS -->
+    <div class="page" id="page-appointments">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Appointment Management</div>
+          <button class="btn btn-primary" onclick="openModal('appointmentModal');loadDropdowns()">＋ New Appointment</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Specialization</th><th>Date</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="appointmentsTbody"><tr><td colspan="8"><div class="empty-state"><div class="empty-icon">⏳</div>Loading...</div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEPARTMENTS -->
+    <div class="page" id="page-departments">
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">Hospital Departments</div></div>
+        <div class="dept-grid" id="deptGrid"><div class="empty-state"><div class="empty-icon">⏳</div>Loading...</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODALS -->
+<!-- Patient Modal -->
+<div class="modal-overlay" id="patientModal">
+  <div class="modal">
+    <div class="modal-title">🧑‍⚕️ Add New Patient</div>
+    <div class="form-grid">
+      <div class="form-group full"><label>Full Name</label><input id="p-name" placeholder="e.g. Ramesh Patel"/></div>
+      <div class="form-group"><label>Age</label><input id="p-age" type="number" placeholder="25"/></div>
+      <div class="form-group"><label>Gender</label>
+        <select id="p-gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+      </div>
+      <div class="form-group"><label>Phone</label><input id="p-phone" placeholder="9876543210"/></div>
+      <div class="form-group"><label>Blood Group</label>
+        <select id="p-blood"><option value="">Select</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select>
+      </div>
+      <div class="form-group full"><label>Email</label><input id="p-email" type="email" placeholder="patient@email.com"/></div>
+      <div class="form-group full"><label>Address</label><textarea id="p-address" rows="2" placeholder="Address..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal('patientModal')">Cancel</button>
+      <button class="btn btn-accent" onclick="addPatient()">Save Patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- Doctor Modal -->
+<div class="modal-overlay" id="doctorModal">
+  <div class="modal">
+    <div class="modal-title">👨‍⚕️ Add New Doctor</div>
+    <div class="form-grid">
+      <div class="form-group full"><label>Full Name</label><input id="d-name" placeholder="Dr. Arjun Sharma"/></div>
+      <div class="form-group"><label>Specialization</label><input id="d-spec" placeholder="Cardiologist"/></div>
+      <div class="form-group"><label>Availability</label>
+        <select id="d-avail"><option>Available</option><option>Busy</option><option>On Leave</option></select>
+      </div>
+      <div class="form-group"><label>Phone</label><input id="d-phone" placeholder="9876543210"/></div>
+      <div class="form-group"><label>Email</label><input id="d-email" type="email" placeholder="doctor@hospital.com"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal('doctorModal')">Cancel</button>
+      <button class="btn btn-accent" onclick="addDoctor()">Save Doctor</button>
+    </div>
+  </div>
+</div>
+
+<!-- Appointment Modal -->
+<div class="modal-overlay" id="appointmentModal">
+  <div class="modal">
+    <div class="modal-title">📅 Schedule Appointment</div>
+    <div class="form-grid">
+      <div class="form-group full"><label>Patient</label>
+        <select id="a-patient"><option value="">Select Patient</option></select>
+      </div>
+      <div class="form-group full"><label>Doctor</label>
+        <select id="a-doctor"><option value="">Select Doctor</option></select>
+      </div>
+      <div class="form-group"><label>Date</label><input id="a-date" type="date"/></div>
+      <div class="form-group"><label>Time</label><input id="a-time" type="time"/></div>
+      <div class="form-group full"><label>Notes</label><textarea id="a-notes" rows="2" placeholder="Reason for visit..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal('appointmentModal')">Cancel</button>
+      <button class="btn btn-accent" onclick="addAppointment()">Schedule</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = window.API_URL || 'http://localhost:5000';
+
+  // Navigation
+  function navigate(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => {
+      if (n.textContent.trim().toLowerCase().includes(page === 'dashboard' ? 'dashboard' : page.slice(0,4)))
+        n.classList.add('active');
+    });
+    const titles = { dashboard:'Dashboard',patients:'Patient Registry',doctors:'Medical Staff',appointments:'Appointments',departments:'Departments' };
+    document.getElementById('pageTitle').textContent = titles[page];
+    loadPage(page);
+  }
+
+  function loadPage(page) {
+    if (page==='dashboard') loadDashboard();
+    else if (page==='patients') loadPatients();
+    else if (page==='doctors') loadDoctors();
+    else if (page==='appointments') loadAppointments();
+    else if (page==='departments') loadDepartments();
+  }
+
+  // API helpers
+  async function apiFetch(path, opts={}) {
+    const res = await fetch(API + path, { headers: {'Content-Type':'application/json'}, ...opts });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  }
+
+  // Health check
+  async function checkHealth() {
+    try {
+      await apiFetch('/api/health');
+      document.getElementById('apiDot').className = 'api-dot';
+      document.getElementById('apiStatusText').textContent = 'API Connected';
+    } catch {
+      document.getElementById('apiDot').className = 'api-dot error';
+      document.getElementById('apiStatusText').textContent = 'API Offline';
+    }
+  }
+
+  // Dashboard
+  async function loadDashboard() {
+    try {
+      const stats = await apiFetch('/api/stats');
+      document.getElementById('stat-patients').textContent = stats.totalPatients;
+      document.getElementById('stat-doctors').textContent = stats.totalDoctors;
+      document.getElementById('stat-appts').textContent = stats.scheduledAppointments;
+      document.getElementById('stat-depts').textContent = stats.totalDepartments;
+
+      const patients = await apiFetch('/api/patients');
+      document.getElementById('recentPatients').innerHTML = patients.slice(0,5).map(p => `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+          <div>
+            <div style="font-weight:600;font-size:14px">${p.name}</div>
+            <div style="font-size:12px;color:var(--text-muted)">${p.gender}, ${p.age} yrs</div>
+          </div>
+          <span class="blood-badge">${p.blood_group||'–'}</span>
+        </div>`).join('');
+
+      const appts = await apiFetch('/api/appointments');
+      document.getElementById('recentAppointments').innerHTML = appts.slice(0,5).map(a => `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+          <div>
+            <div style="font-weight:600;font-size:14px">${a.patient_name}</div>
+            <div style="font-size:12px;color:var(--text-muted)">${a.doctor_name}</div>
+          </div>
+          <span class="status status-${a.status.toLowerCase()}">${a.status}</span>
+        </div>`).join('') || '<div class="empty-state"><div class="empty-icon">📅</div>No appointments</div>';
+    } catch(e) { console.error(e); }
+  }
+
+  // Patients
+  async function loadPatients() {
+    const tbody = document.getElementById('patientsTbody');
+    try {
+      const data = await apiFetch('/api/patients');
+      if (!data.length) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🧑‍⚕️</div>No patients found</div></td></tr>'; return; }
+      tbody.innerHTML = data.map(p => `
+        <tr>
+          <td><code style="font-size:12px;color:var(--text-muted)">#${p.id}</code></td>
+          <td><strong>${p.name}</strong></td>
+          <td>${p.age}</td>
+          <td>${p.gender}</td>
+          <td>${p.phone||'–'}</td>
+          <td><span class="blood-badge">${p.blood_group||'–'}</span></td>
+          <td><button class="btn btn-danger btn-sm" onclick="deletePatient(${p.id})">🗑 Delete</button></td>
+        </tr>`).join('');
+    } catch(e) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">Error loading data</div></td></tr>'; }
+  }
+
+  async function addPatient() {
+    const body = {
+      name: document.getElementById('p-name').value,
+      age: document.getElementById('p-age').value,
+      gender: document.getElementById('p-gender').value,
+      phone: document.getElementById('p-phone').value,
+      email: document.getElementById('p-email').value,
+      address: document.getElementById('p-address').value,
+      blood_group: document.getElementById('p-blood').value,
+    };
+    if (!body.name || !body.age || !body.gender) return showToast('Please fill required fields', 'error');
+    try {
+      await apiFetch('/api/patients', { method:'POST', body: JSON.stringify(body) });
+      closeModal('patientModal'); loadPatients(); loadDashboard();
+      showToast('Patient added successfully ✅', 'success');
+    } catch(e) { showToast('Error: ' + e.message, 'error'); }
+  }
+
+  async function deletePatient(id) {
+    if (!confirm('Delete this patient?')) return;
+    try {
+      await apiFetch('/api/patients/'+id, { method:'DELETE' });
+      loadPatients(); showToast('Patient removed', 'success');
+    } catch(e) { showToast('Error deleting patient', 'error'); }
+  }
+
+  // Doctors
+  async function loadDoctors() {
+    const tbody = document.getElementById('doctorsTbody');
+    try {
+      const data = await apiFetch('/api/doctors');
+      if (!data.length) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👨‍⚕️</div>No doctors found</div></td></tr>'; return; }
+      tbody.innerHTML = data.map(d => `
+        <tr>
+          <td><code style="font-size:12px;color:var(--text-muted)">#${d.id}</code></td>
+          <td><strong>${d.name}</strong></td>
+          <td>${d.specialization}</td>
+          <td>${d.phone||'–'}</td>
+          <td>${d.email||'–'}</td>
+          <td><span class="status status-${d.availability?.toLowerCase().replace(' ','-')||'available'}">${d.availability}</span></td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteDoctor(${d.id})">🗑 Delete</button></td>
+        </tr>`).join('');
+    } catch(e) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">Error loading data</div></td></tr>'; }
+  }
+
+  async function addDoctor() {
+    const body = {
+      name: document.getElementById('d-name').value,
+      specialization: document.getElementById('d-spec').value,
+      phone: document.getElementById('d-phone').value,
+      email: document.getElementById('d-email').value,
+      availability: document.getElementById('d-avail').value,
+    };
+    if (!body.name || !body.specialization) return showToast('Please fill required fields', 'error');
+    try {
+      await apiFetch('/api/doctors', { method:'POST', body: JSON.stringify(body) });
+      closeModal('doctorModal'); loadDoctors(); loadDashboard();
+      showToast('Doctor added successfully ✅', 'success');
+    } catch(e) { showToast('Error: ' + e.message, 'error'); }
+  }
+
+  async function deleteDoctor(id) {
+    if (!confirm('Delete this doctor?')) return;
+    try {
+      await apiFetch('/api/doctors/'+id, { method:'DELETE' });
+      loadDoctors(); showToast('Doctor removed', 'success');
+    } catch(e) { showToast('Error deleting doctor', 'error'); }
+  }
+
+  // Appointments
+  async function loadAppointments() {
+    const tbody = document.getElementById('appointmentsTbody');
+    try {
+      const data = await apiFetch('/api/appointments');
+      if (!data.length) { tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📅</div>No appointments found</div></td></tr>'; return; }
+      tbody.innerHTML = data.map(a => `
+        <tr>
+          <td><code style="font-size:12px;color:var(--text-muted)">#${a.id}</code></td>
+          <td><strong>${a.patient_name}</strong></td>
+          <td>${a.doctor_name}</td>
+          <td>${a.specialization}</td>
+          <td>${a.appointment_date?.slice(0,10)}</td>
+          <td>${a.appointment_time?.slice(0,5)}</td>
+          <td><span class="status status-${a.status.toLowerCase()}">${a.status}</span></td>
+          <td>
+            <button class="btn btn-sm btn-primary" onclick="updateApptStatus(${a.id},'Completed')" style="margin-right:4px">✓</button>
+            <button class="btn btn-danger btn-sm" onclick="updateApptStatus(${a.id},'Cancelled')">✕</button>
+          </td>
+        </tr>`).join('');
+    } catch(e) { tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state">Error loading data</div></td></tr>'; }
+  }
+
+  async function loadDropdowns() {
+    try {
+      const [patients, doctors] = await Promise.all([apiFetch('/api/patients'), apiFetch('/api/doctors')]);
+      document.getElementById('a-patient').innerHTML = '<option value="">Select Patient</option>' +
+        patients.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      document.getElementById('a-doctor').innerHTML = '<option value="">Select Doctor</option>' +
+        doctors.map(d => `<option value="${d.id}">${d.name} – ${d.specialization}</option>`).join('');
+    } catch(e) {}
+  }
+
+  async function addAppointment() {
+    const body = {
+      patient_id: document.getElementById('a-patient').value,
+      doctor_id: document.getElementById('a-doctor').value,
+      appointment_date: document.getElementById('a-date').value,
+      appointment_time: document.getElementById('a-time').value,
+      notes: document.getElementById('a-notes').value,
+    };
+    if (!body.patient_id || !body.doctor_id || !body.appointment_date || !body.appointment_time)
+      return showToast('Please fill all required fields', 'error');
+    try {
+      await apiFetch('/api/appointments', { method:'POST', body: JSON.stringify(body) });
+      closeModal('appointmentModal'); loadAppointments(); loadDashboard();
+      showToast('Appointment scheduled ✅', 'success');
+    } catch(e) { showToast('Error: ' + e.message, 'error'); }
+  }
+
+  async function updateApptStatus(id, status) {
+    try {
+      await apiFetch('/api/appointments/'+id+'/status', { method:'PUT', body: JSON.stringify({status}) });
+      loadAppointments(); showToast(`Appointment ${status}`, 'success');
+    } catch(e) { showToast('Error updating status', 'error'); }
+  }
+
+  // Departments
+  async function loadDepartments() {
+    const grid = document.getElementById('deptGrid');
+    try {
+      const data = await apiFetch('/api/departments');
+      grid.innerHTML = data.map(d => {
+        const pct = d.capacity > 0 ? Math.round((d.current_patients / d.capacity)*100) : 0;
+        return `
+          <div class="dept-card">
+            <div class="dept-name">${d.name}</div>
+            <div class="dept-head">${d.head_doctor}</div>
+            <div class="dept-bar-bg"><div class="dept-bar" style="width:${pct}%"></div></div>
+            <div class="dept-stats"><span>${d.current_patients} patients</span><span>${pct}% capacity</span></div>
+          </div>`;
+      }).join('');
+    } catch(e) { grid.innerHTML = '<div class="empty-state">Error loading departments</div>'; }
+  }
+
+  // UI helpers
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if (e.target===m) m.classList.remove('open'); }));
+
+  let toastTimer;
+  function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = (type==='success'?'✅ ':'❌ ') + msg;
+    t.className = 'toast show ' + type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.className='toast', 3000);
+  }
+
+  function filterTable(tableId, inputId) {
+    const term = document.getElementById(inputId).value.toLowerCase();
+    document.querySelectorAll('#'+tableId+' tbody tr').forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(term) ? '' : 'none';
+    });
+  }
+
+  // Init
+  checkHealth();
+  loadDashboard();
+  setInterval(checkHealth, 30000);
+</script>
+</body>
+</html>
